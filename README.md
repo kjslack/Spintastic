@@ -13,7 +13,9 @@ A simple, cross-platform, offline spinner app for custom **numbers** or **colors
 ## Usage
 Open [index.html](index.html) directly in any modern browser on Windows, macOS, Linux, iOS, or Android. No server, install, or build step is required.
 
+When hosted over HTTPS (such as GitHub Pages), Spintastic includes a web app manifest (`manifest.webmanifest`), app icons, and a same-origin offline service worker (`sw.js`) so it can be installed in Chrome and used offline.
+
 ## Privacy & Dependencies
-- **Zero external dependencies**: Single self-contained HTML file with inline CSS, JS, SVG, and data-URI favicon.
-- **Zero ads, tracking, or network requests**: Enforced by a strict Content Security Policy (`default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;`).
+- **Zero external dependencies**: Vanilla HTML, CSS, JS, inline SVG, and local PNG icons.
+- **Zero ads, tracking, or third-party requests**: Enforced by a strict same-origin Content Security Policy (`default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self';`).
 - Settings are stored locally in `localStorage` only (and work fine if storage is disabled).
