@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A simple, offline, zero-dependency, ad-free spinner app for custom numbers and colors.">
+  <title>Spintastic — simple, no-nonsense spinner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111827'/%3E%3Cpath d='M32 32V6A26 26 0 0 1 54.5 19Z' fill='%23E63946'/%3E%3Cpath d='M32 32L54.5 19A26 26 0 0 1 54.5 45Z' fill='%23F4A261'/%3E%3Cpath d='M32 32L54.5 45A26 26 0 0 1 32 58Z' fill='%23E9C46A'/%3E%3Cpath d='M32 32V58A26 26 0 0 1 9.5 45Z' fill='%232A9D8F'/%3E%3Cpath d='M32 32L9.5 45A26 26 0 0 1 9.5 19Z' fill='%232563EB'/%3E%3Cpath d='M32 32L9.5 19A26 26 0 0 1 32 6Z' fill='%237C3AED'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --surface-hover: #e2e8f0;
+      --border: #d8e0e8;
+      --text: #0f172a;
+      --text-muted: #526071;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ring: rgba(37, 99, 235, 0.35);
+      --rim: #1e293b;
+      --hub-bg: #ffffff;
+      --hub-text: #0f172a;
+      --pointer: #0f172a;
+      --pointer-stroke: #ffffff;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.10);
+      --shadow-wheel: 0 16px 40px rgba(15, 23, 42, 0.16);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #131c2e;
+        --surface-subtle: #1c273d;
+        --surface-hover: #25334f;
+        --border: #2a3954;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --accent-text: #ffffff;
+        --danger: #f87171;
+        --danger-bg: rgba(220, 38, 38, 0.16);
+        --ring: rgba(96, 165, 250, 0.4);
+        --rim: #0f172a;
+        --hub-bg: #1e293b;
+        --hub-text: #f8fafc;
+        --pointer: #f8fafc;
+        --pointer-stroke: #0f172a;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+        --shadow-wheel: 0 18px 46px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100%;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tagline {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .privacy-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        padding: 16px 14px 28px;
+        gap: 16px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    /* Stage (Wheel + Result + History) */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 8px 8px;
+    }
+
+    .result-bar {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .result-pill.pop {
+      transform: scale(1.06);
+      border-color: var(--accent);
+    }
+
+    .result-pill.placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.92rem;
+    }
+
+    .result-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      flex-shrink: 0;
+    }
+
+    .wheel-frame {
+      position: relative;
+      width: min(100%, 420px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 12px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .pointer {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 36px;
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.28));
+    }
+
+    .wheel-rotator {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: var(--shadow-wheel);
+      cursor: pointer;
+      will-change: transform;
+      transform: rotate(0deg);
+      touch-action: manipulation;
+    }
+
+    .wheel-rotator[aria-disabled="true"] {
+      cursor: wait;
+    }
+
+    .wheel-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    .slice-shape {
+      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .slice-picked {
+      opacity: 0.24;
+    }
+
+    .slice-winner {
+      opacity: 1;
+      stroke: #ffffff;
+      stroke-width: 3.5;
+    }
+
+    .spin-hub {
+      position: absolute;
+      top: calc(50% + 6px);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20%;
+      min-width: 68px;
+      max-width: 86px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 4px solid var(--rim);
+      background: var(--hub-bg);
+      color: var(--hub-text);
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      z-index: 3;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .spin-hub:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.06);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
+    }
+
+    .spin-hub:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    .spin-hub:disabled {
+      cursor: wait;
+      opacity: 0.9;
+    }
+
+    .spin-hub.is-reset {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--surface);
+    }
+
+    .pool-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      min-height: 24px;
+    }
+
+    .pool-status[hidden] {
+      display: none;
+    }
+
+    .history-wrap {
+      width: min(100%, 440px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-wrap[hidden] {
+      display: none;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .history-chip.latest {
+      border-color: var(--accent);
+    }
+
+    .history-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      flex-shrink: 0;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Controls Card */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seg-btn:hover:not(.active) {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .segmented.compact .seg-btn {
+      font-size: 0.82rem;
+      padding: 5px 8px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section[hidden] {
+      display: none;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label,
+    .sublabel {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    textarea:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.4;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--text-muted);
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .error-msg {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--danger);
+      background: var(--danger-bg);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .error-msg[hidden] {
+      display: none;
+    }
+
+    .helper-msg {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Color Rows */
+    .color-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 248px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) 32px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="color"] {
+      width: 38px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      cursor: pointer;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 5px;
+    }
+
+    input[type="color"]::-moz-color-swatch {
+      border: none;
+      border-radius: 5px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .checkbox-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .count-badge {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .palette-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#1e293b"/>
+          <path d="M32 32V6A26 26 0 0 1 54.5 19Z" fill="#E63946"/>
+          <path d="M32 32L54.5 19A26 26 0 0 1 54.5 45Z" fill="#F4A261"/>
+          <path d="M32 32L54.5 45A26 26 0 0 1 32 58Z" fill="#E9C46A"/>
+          <path d="M32 32V58A26 26 0 0 1 9.5 45Z" fill="#2A9D8F"/>
+          <path d="M32 32L9.5 45A26 26 0 0 1 9.5 19Z" fill="#2563EB"/>
+          <path d="M32 32L9.5 19A26 26 0 0 1 32 6Z" fill="#7C3AED"/>
+          <circle cx="32" cy="32" r="7" fill="#FFFFFF"/>
+        </svg>
+        <div class="brand-text">
+          <h1>Spintastic</h1>
+          <span class="brand-tagline">(simple, no-nonsense spinner)</span>
+        </div>
+      </div>
+      <span class="privacy-note">Offline · No ads · No tracking</span>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-label="Spinner wheel">
+        <div class="result-bar">
+          <div id="result-pill" class="result-pill placeholder" role="status" aria-live="polite">
+            <span id="result-swatch" class="result-swatch" hidden></span>
+            <span id="result-text">Click the wheel to spin</span>
+          </div>
+        </div>
+
+        <div class="wheel-frame">
+          <svg class="pointer" viewBox="0 0 36 38" aria-hidden="true">
+            <path d="M18 35 L4 6 Q18 2 32 6 Z" fill="var(--pointer)" stroke="var(--pointer-stroke)" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>
+
+          <div id="wheel-rotator" class="wheel-rotator" aria-disabled="false">
+            <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 400 400" role="img" aria-label="Customizable spinner wheel">
+              <circle cx="200" cy="200" r="196" fill="var(--rim)"/>
+              <g id="wheel-slices"></g>
+              <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <button id="spin-btn" class="spin-hub" type="button" aria-label="Spin the wheel">Spin</button>
+        </div>
+
+        <div id="pool-status" class="pool-status" hidden>
+          <span id="pool-text"></span>
+          <button id="reset-pool-btn" class="link-btn" type="button">Reset pool</button>
+        </div>
+
+        <div id="history-wrap" class="history-wrap" hidden>
+          <div class="history-header">
+            <span>Recent</span>
+            <button id="clear-history-btn" class="link-btn" type="button">Clear</button>
+          </div>
+          <ul id="history-list" class="history-list"></ul>
+        </div>
+      </section>
+
+      <aside class="panel" aria-labelledby="settings-heading">
+        <h2 id="settings-heading" class="panel-heading">Settings</h2>
+        <div class="segmented" role="tablist" aria-label="Spinner type">
+          <button id="mode-numbers-btn" class="seg-btn active" type="button" role="tab" aria-selected="true" aria-controls="panel-numbers">Numbers</button>
+          <button id="mode-colors-btn" class="seg-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-colors">Colors</button>
+        </div>
+
+        <!-- Numbers Controls -->
+        <div id="panel-numbers" class="section" role="tabpanel" aria-labelledby="mode-numbers-btn">
+          <div class="segmented compact" role="group" aria-label="Number input style">
+            <button id="num-range-btn" class="seg-btn active" type="button" aria-pressed="true">Range</button>
+            <button id="num-list-btn" class="seg-btn" type="button" aria-pressed="false">Custom list</button>
+          </div>
+
+          <div id="num-range-fields" class="section">
+            <div class="field-row">
+              <div class="field">
+                <label for="range-from">From</label>
+                <input id="range-from" type="number" step="1" value="1">
+              </div>
+              <div class="field">
+                <label for="range-to">To</label>
+                <input id="range-to" type="number" step="1" value="6">
+              </div>
+            </div>
+            <div class="chips-row" aria-label="Quick number presets">
+              <span class="sublabel">Quick:</span>
+              <button class="chip-btn preset-num" type="button" data-max="2">1–2</button>
+              <button class="chip-btn preset-num" type="button" data-max="4">1–4</button>
+              <button class="chip-btn preset-num" type="button" data-max="6">1–6</button>
+              <button class="chip-btn preset-num" type="button" data-max="8">1–8</button>
+              <button class="chip-btn preset-num" type="button" data-max="10">1–10</button>
+              <button class="chip-btn preset-num" type="button" data-max="12">1–12</button>
+            </div>
+          </div>
+
+          <div id="num-list-fields" class="section" hidden>
+            <div class="field">
+              <label for="custom-numbers">Numbers (comma, space, or newline separated)</label>
+              <textarea id="custom-numbers" placeholder="e.g. 5, 10, 20, 50, 100"></textarea>
+            </div>
+          </div>
+
+          <p id="numbers-error" class="error-msg" hidden></p>
+
+          <div class="palette-row">
+            <div class="chips-row" aria-label="Wheel color palette">
+              <span class="sublabel">Palette:</span>
+              <button class="chip-btn palette-btn" type="button" data-palette="vibrant">Vibrant</button>
+              <button class="chip-btn palette-btn" type="button" data-palette="pastel">Pastel</button>
+              <button class="chip-btn palette-btn" type="button" data-palette="contrast">High contrast</button>
+            </div>
+            <button id="shuffle-colors-btn" class="link-btn" type="button">Shuffle</button>
+          </div>
+        </div>
+
+        <!-- Colors Controls -->
+        <div id="panel-colors" class="section" role="tabpanel" aria-labelledby="mode-colors-btn" hidden>
+          <div id="color-list" class="color-list"></div>
+          <div class="chips-row">
+            <button id="add-color-btn" class="btn" type="button">+ Add color</button>
+            <button class="chip-btn color-preset-btn" type="button" data-preset="primary">Primary</button>
+            <button class="chip-btn color-preset-btn" type="button" data-preset="pastel">Pastel</button>
+            <button class="chip-btn color-preset-btn" type="button" data-preset="contrast">High contrast</button>
+          </div>
+          <label class="checkbox-row">
+            <span class="checkbox-left">
+              <input id="show-color-labels" type="checkbox" checked>
+              Show labels on wheel
+            </span>
+          </label>
+          <p id="colors-error" class="error-msg" hidden></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section">
+          <div class="field">
+            <span class="sublabel">Spin speed</span>
+            <div class="segmented compact" role="group" aria-label="Spin speed">
+              <button class="seg-btn speed-btn" type="button" data-speed="fast">Fast (0.5 s)</button>
+              <button class="seg-btn speed-btn active" type="button" data-speed="normal">Normal (1 s)</button>
+              <button class="seg-btn speed-btn" type="button" data-speed="instant">Instant</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <span class="checkbox-left">
+              <input id="no-repeat-toggle" type="checkbox">
+              No repeat
+            </span>
+            <span class="checkbox-hint">Each pick once until reset</span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="panel-footer">
+          <span id="slice-count" class="count-badge">6 options</span>
+          <button id="reset-all-btn" class="link-btn" type="button">Reset defaults</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'spinner-app-state-v1';
+      const MIN_SLICES = 2;
+      const MAX_SLICES = 100;
+      const MAX_HISTORY = 8;
+
+      const SPEED_CONFIG = {
+        fast: { ms: 500, turns: 1 },
+        normal: { ms: 1000, turns: 2 },
+        instant: { ms: 0, turns: 0 }
+      };
+
+      const PALETTES = {
+        vibrant: [
+          '#E63946', '#F4A261', '#E9C46A', '#2A9D8F',
+          '#2563EB', '#7C3AED', '#DB2777', '#16A34A',
+          '#EA580C', '#0891B2', '#4F46E5', '#CA8A04'
+        ],
+        pastel: [
+          '#FCA5A5', '#FDBA74', '#FDE047', '#86EFAC',
+          '#93C5FD', '#C4B5FD', '#F9A8D4', '#67E8F9',
+          '#BEF264', '#DDD6FE'
+        ],
+        contrast: [
+          '#E69F00', '#56B4E9', '#009E73', '#F0E442',
+          '#0072B2', '#D55E00', '#CC79A7', '#1F2937'
+        ]
+      };
+
+      const COLOR_PRESETS = {
+        primary: [
+          { color: '#E63946', label: 'Red' },
+          { color: '#F4A261', label: 'Orange' },
+          { color: '#E9C46A', label: 'Yellow' },
+          { color: '#2A9D8F', label: 'Teal' },
+          { color: '#2563EB', label: 'Blue' },
+          { color: '#7C3AED', label: 'Purple' }
+        ],
+        pastel: [
+          { color: '#FCA5A5', label: 'Rose' },
+          { color: '#FDBA74', label: 'Peach' },
+          { color: '#FDE047', label: 'Lemon' },
+          { color: '#86EFAC', label: 'Mint' },
+          { color: '#93C5FD', label: 'Sky' },
+          { color: '#C4B5FD', label: 'Lavender' }
+        ],
+        contrast: [
+          { color: '#E69F00', label: 'Amber' },
+          { color: '#56B4E9', label: 'Sky' },
+          { color: '#009E73', label: 'Green' },
+          { color: '#F0E442', label: 'Yellow' },
+          { color: '#0072B2', label: 'Blue' },
+          { color: '#D55E00', label: 'Vermilion' },
+          { color: '#CC79A7', label: 'Pink' }
+        ]
+      };
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const CX = 200;
+      const CY = 200;
+      const RADIUS = 184;
+
+      function createDefaultState() {
+        return {
+          mode: 'numbers',
+          numberInputMode: 'range',
+          rangeFrom: 1,
+          rangeTo: 6,
+          customNumbersText: '5, 10, 20, 50, 100',
+          palette: 'vibrant',
+          paletteOffset: 0,
+          colors: COLOR_PRESETS.primary.map((item, idx) => ({
+            id: 'c-' + (idx + 1),
+            color: item.color,
+            label: item.label
+          })),
+          showColorLabels: true,
+          speed: 'normal',
+          noRepeat: false
+        };
+      }
+
+      let state = loadState();
+      let nextColorUid = 100;
+      let currentSlices = [];
+      let currentAngle = 0;
+      let isSpinning = false;
+      let spinTimeoutId = null;
+      let activeSpinEndHandler = null;
+      let pickedIds = new Set();
+      let lastWinnerId = null;
+      let history = [];
+
+      const els = {
+        resultPill: document.getElementById('result-pill'),
+        resultSwatch: document.getElementById('result-swatch'),
+        resultText: document.getElementById('result-text'),
+        wheelRotator: document.getElementById('wheel-rotator'),
+        wheelSvg: document.getElementById('wheel-svg'),
+        wheelSlices: document.getElementById('wheel-slices'),
+        spinBtn: document.getElementById('spin-btn'),
+        poolStatus: document.getElementById('pool-status'),
+        poolText: document.getElementById('pool-text'),
+        resetPoolBtn: document.getElementById('reset-pool-btn'),
+        historyWrap: document.getElementById('history-wrap'),
+        historyList: document.getElementById('history-list'),
+        clearHistoryBtn: document.getElementById('clear-history-btn'),
+        modeNumbersBtn: document.getElementById('mode-numbers-btn'),
+        modeColorsBtn: document.getElementById('mode-colors-btn'),
+        panelNumbers: document.getElementById('panel-numbers'),
+        panelColors: document.getElementById('panel-colors'),
+        numRangeBtn: document.getElementById('num-range-btn'),
+        numListBtn: document.getElementById('num-list-btn'),
+        numRangeFields: document.getElementById('num-range-fields'),
+        numListFields: document.getElementById('num-list-fields'),
+        rangeFrom: document.getElementById('range-from'),
+        rangeTo: document.getElementById('range-to'),
+        customNumbers: document.getElementById('custom-numbers'),
+        numbersError: document.getElementById('numbers-error'),
+        shuffleColorsBtn: document.getElementById('shuffle-colors-btn'),
+        colorList: document.getElementById('color-list'),
+        addColorBtn: document.getElementById('add-color-btn'),
+        showColorLabels: document.getElementById('show-color-labels'),
+        colorsError: document.getElementById('colors-error'),
+        noRepeatToggle: document.getElementById('no-repeat-toggle'),
+        sliceCount: document.getElementById('slice-count'),
+        resetAllBtn: document.getElementById('reset-all-btn')
+      };
+
+      const reducedMotionQuery = window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+      function loadState() {
+        const defaults = createDefaultState();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return defaults;
+
+          const validColors = Array.isArray(parsed.colors)
+            ? parsed.colors
+                .filter((c) => c && typeof c.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.color))
+                .slice(0, MAX_SLICES)
+                .map((c, idx) => ({
+                  id: typeof c.id === 'string' ? c.id : 'c-' + (idx + 1),
+                  color: c.color.toUpperCase(),
+                  label: typeof c.label === 'string' ? c.label.slice(0, 32) : ''
+                }))
+            : defaults.colors;
+
+          return {
+            mode: parsed.mode === 'colors' ? 'colors' : 'numbers',
+            numberInputMode: parsed.numberInputMode === 'list' ? 'list' : 'range',
+            rangeFrom: Number.isInteger(parsed.rangeFrom) ? parsed.rangeFrom : defaults.rangeFrom,
+            rangeTo: Number.isInteger(parsed.rangeTo) ? parsed.rangeTo : defaults.rangeTo,
+            customNumbersText: typeof parsed.customNumbersText === 'string'
+              ? parsed.customNumbersText
+              : defaults.customNumbersText,
+            palette: PALETTES[parsed.palette] ? parsed.palette : defaults.palette,
+            paletteOffset: Number.isInteger(parsed.paletteOffset) ? parsed.paletteOffset : 0,
+            colors: validColors.length >= MIN_SLICES ? validColors : defaults.colors,
+            showColorLabels: typeof parsed.showColorLabels === 'boolean'
+              ? parsed.showColorLabels
+              : defaults.showColorLabels,
+            speed: SPEED_CONFIG[parsed.speed]
+              ? parsed.speed
+              : (parsed.speed === 'short' ? 'normal' : defaults.speed),
+            noRepeat: Boolean(parsed.noRepeat)
+          };
+        } catch (_err) {
+          return defaults;
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          // Ignore storage errors (private browsing / restricted file:// contexts).
+        }
+      }
+
+      // --- Pure helpers ---
+      function randomUint32() {
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          return buf[0];
+        }
+        return Math.floor(Math.random() * 0x100000000);
+      }
+
+      function randomInt(maxExclusive) {
+        if (maxExclusive <= 1) return 0;
+        const maxUint32 = 0x100000000;
+        const limit = maxUint32 - (maxUint32 % maxExclusive);
+        let value;
+        do {
+          value = randomUint32();
+        } while (value >= limit);
+        return value % maxExclusive;
+      }
+
+      function randomFloat() {
+        return randomUint32() / 0x100000000;
+      }
+
+      function normalizeHex(hex) {
+        if (typeof hex !== 'string') return '#2563EB';
+        const trimmed = hex.trim().toUpperCase();
+        return /^#[0-9A-F]{6}$/.test(trimmed) ? trimmed : '#2563EB';
+      }
+
+      function hexToRgb(hex) {
+        const safe = normalizeHex(hex);
+        return {
+          r: parseInt(safe.slice(1, 3), 16),
+          g: parseInt(safe.slice(3, 5), 16),
+          b: parseInt(safe.slice(5, 7), 16)
+        };
+      }
+
+      function getContrastText(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const toLinear = (v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+        const contrastWhite = 1.05 / (lum + 0.05);
+        const contrastDark = (lum + 0.05) / (0.0091 + 0.05);
+        return contrastWhite >= contrastDark ? '#FFFFFF' : '#111827';
+      }
+
+      function assignPaletteColors(count, paletteName, offset) {
+        const base = PALETTES[paletteName] || PALETTES.vibrant;
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+          colors.push(base[(i + offset) % base.length]);
+        }
+        // Prevent the last slice from matching the first slice at 12 o'clock.
+        if (count > 1 && colors[count - 1] === colors[0]) {
+          colors[count - 1] = base[(offset + 1) % base.length];
+        }
+        return colors;
+      }
+
+      function parseRangeNumbers(fromRaw, toRaw) {
+        const fromStr = String(fromRaw).trim();
+        const toStr = String(toRaw).trim();
+        if (!/^[+-]?\d+$/.test(fromStr) || !/^[+-]?\d+$/.test(toStr)) {
+          return { error: 'Enter whole numbers for From and To.' };
+        }
+        const from = Number(fromStr);
+        const to = Number(toStr);
+        if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) {
+          return { error: 'Numbers are out of supported integer range.' };
+        }
+        const count = Math.abs(to - from) + 1;
+        if (count < MIN_SLICES) {
+          return { error: 'Enter at least ' + MIN_SLICES + ' distinct numbers.' };
+        }
+        if (count > MAX_SLICES) {
+          return { error: 'Range is limited to ' + MAX_SLICES + ' options for readability.' };
+        }
+        const step = to >= from ? 1 : -1;
+        const values = [];
+        for (let i = 0; i < count; i++) {
+          values.push(String(from + i * step));
+        }
+        return { values, from, to };
+      }
+
+      function parseCustomNumbers(text) {
+        const rawTokens = String(text)
+          .split(/[\s,;]+/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+        if (rawTokens.length === 0) {
+          return { error: 'Enter at least ' + MIN_SLICES + ' numbers.' };
+        }
+        const invalid = rawTokens.find((t) => !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(t));
+        if (invalid !== undefined) {
+          return { error: '"' + invalid + '" is not a valid number.' };
+        }
+        if (rawTokens.length < MIN_SLICES) {
+          return { error: 'Enter at least ' + MIN_SLICES + ' numbers.' };
+        }
+        if (rawTokens.length > MAX_SLICES) {
+          return { error: 'Custom list is limited to ' + MAX_SLICES + ' options.' };
+        }
+        return { values: rawTokens };
+      }
+
+      function computeLandingAngle(prevAngle, sliceIndex, totalSlices, turns) {
+        const step = 360 / totalSlices;
+        const pad = Math.min(step * 0.12, 4);
+        const innerSpan = Math.max(step - 2 * pad, 0);
+        const targetSliceAngle = sliceIndex * step + pad + randomFloat() * innerSpan;
+        const targetMod = ((360 - targetSliceAngle) % 360 + 360) % 360;
+        const currentMod = ((prevAngle % 360) + 360) % 360;
+        const deltaMod = ((targetMod - currentMod) % 360 + 360) % 360;
+        return prevAngle + turns * 360 + deltaMod;
+      }
+
+      function polarPoint(degFromTop, radius) {
+        const rad = (degFromTop * Math.PI) / 180;
+        return {
+          x: CX + radius * Math.sin(rad),
+          y: CY - radius * Math.cos(rad)
+        };
+      }
+
+      function sliceArcPath(startDeg, endDeg, radius) {
+        const start = polarPoint(startDeg, radius);
+        const end = polarPoint(endDeg, radius);
+        const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+        return (
+          'M ' + CX + ' ' + CY +
+          ' L ' + start.x.toFixed(3) + ' ' + start.y.toFixed(3) +
+          ' A ' + radius + ' ' + radius + ' 0 ' + largeArc + ' 1 ' +
+          end.x.toFixed(3) + ' ' + end.y.toFixed(3) + ' Z'
+        );
+      }
+
+      function truncateLabel(text, maxLen) {
+        return text.length > maxLen ? text.slice(0, maxLen - 1) + '…' : text;
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      // --- State to Slices ---
+      function buildSlicesFromState() {
+        if (state.mode === 'numbers') {
+          let parsed;
+          if (state.numberInputMode === 'range') {
+            parsed = parseRangeNumbers(state.rangeFrom, state.rangeTo);
+          } else {
+            parsed = parseCustomNumbers(state.customNumbersText);
+          }
+          if (parsed.error) {
+            setError(els.numbersError, parsed.error);
+            return null;
+          }
+          setError(els.numbersError, '');
+          const paletteColors = assignPaletteColors(
+            parsed.values.length,
+            state.palette,
+            state.paletteOffset
+          );
+          return parsed.values.map((label, idx) => ({
+            id: 'n-' + idx + '-' + label,
+            label,
+            displayLabel: label,
+            color: paletteColors[idx],
+            showSwatch: false
+          }));
+        }
+
+        if (state.colors.length < MIN_SLICES) {
+          setError(els.colorsError, 'Keep at least ' + MIN_SLICES + ' colors.');
+          return null;
+        }
+        setError(els.colorsError, '');
+        return state.colors.map((item) => {
+          const hex = normalizeHex(item.color);
+          const trimmed = item.label.trim();
+          return {
+            id: item.id,
+            label: trimmed || hex,
+            displayLabel: state.showColorLabels ? trimmed : '',
+            color: hex,
+            showSwatch: true
+          };
+        });
+      }
+
+      function setError(el, message) {
+        el.textContent = message;
+        el.hidden = !message;
+      }
+
+      // --- Rendering ---
+      function renderWheel() {
+        clearNode(els.wheelSlices);
+        const count = currentSlices.length;
+        if (count === 0) return;
+
+        const step = 360 / count;
+        const maxLabelLen = currentSlices.reduce(
+          (max, s) => Math.max(max, s.displayLabel.length),
+          0
+        );
+        const useRadial = count > 16 || maxLabelLen > 4;
+
+        let fontSize;
+        if (useRadial) {
+          fontSize = count > 60 ? 7.5 : count > 40 ? 9 : count > 24 ? 11 : count > 16 ? 13 : 15;
+        } else {
+          fontSize = count <= 4 ? 28 : count <= 6 ? 25 : count <= 8 ? 22 : count <= 12 ? 18 : 15;
+          if (maxLabelLen >= 3) fontSize = Math.min(fontSize, count <= 8 ? 20 : 15);
+        }
+
+        const sliceFrag = document.createDocumentFragment();
+        const labelFrag = document.createDocumentFragment();
+        let winnerShape = null;
+
+        currentSlices.forEach((slice, idx) => {
+          const startDeg = idx * step;
+          const endDeg = (idx + 1) * step;
+          const midDeg = startDeg + step / 2;
+          const isPicked = state.noRepeat && pickedIds.has(slice.id);
+          const isWinner = lastWinnerId === slice.id;
+
+          let shape;
+          if (count === 1) {
+            shape = document.createElementNS(SVG_NS, 'circle');
+            shape.setAttribute('cx', String(CX));
+            shape.setAttribute('cy', String(CY));
+            shape.setAttribute('r', String(RADIUS));
+          } else {
+            shape = document.createElementNS(SVG_NS, 'path');
+            shape.setAttribute('d', sliceArcPath(startDeg, endDeg, RADIUS));
+          }
+
+          shape.setAttribute('fill', slice.color);
+          shape.setAttribute('stroke', 'rgba(255,255,255,0.65)');
+          shape.setAttribute('stroke-width', count > 40 ? '0.8' : '1.5');
+          shape.classList.add('slice-shape');
+
+          if (isWinner) {
+            shape.classList.add('slice-winner');
+            winnerShape = shape;
+          } else if (isPicked) {
+            shape.classList.add('slice-picked');
+          }
+
+          const title = document.createElementNS(SVG_NS, 'title');
+          title.textContent = slice.label;
+          shape.appendChild(title);
+          sliceFrag.appendChild(shape);
+
+          if (slice.displayLabel) {
+            const text = document.createElementNS(SVG_NS, 'text');
+            const textColor = getContrastText(slice.color);
+            text.setAttribute('fill', textColor);
+            text.setAttribute('font-size', String(fontSize));
+            text.setAttribute('font-weight', '700');
+            text.setAttribute('dominant-baseline', 'central');
+            text.setAttribute('pointer-events', 'none');
+            if (isPicked && !isWinner) {
+              text.setAttribute('opacity', '0.35');
+            }
+
+            if (useRadial) {
+              const labelText = truncateLabel(slice.displayLabel, count > 40 ? 6 : 12);
+              const flip = midDeg > 180;
+              const angle = flip ? midDeg + 90 : midDeg - 90;
+              text.setAttribute('x', String(flip ? CX - 168 : CX + 168));
+              text.setAttribute('y', String(CY));
+              text.setAttribute('text-anchor', flip ? 'start' : 'end');
+              text.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' ' + CX + ' ' + CY + ')');
+              text.textContent = labelText;
+            } else {
+              const textRadius = count <= 2 ? 112 : 124;
+              const pos = polarPoint(midDeg, textRadius);
+              text.setAttribute('x', pos.x.toFixed(2));
+              text.setAttribute('y', pos.y.toFixed(2));
+              text.setAttribute('text-anchor', 'middle');
+              text.setAttribute('transform', 'rotate(' + midDeg.toFixed(2) + ' ' + pos.x.toFixed(2) + ' ' + pos.y.toFixed(2) + ')');
+              text.textContent = truncateLabel(slice.displayLabel, 8);
+            }
+
+            labelFrag.appendChild(text);
+          }
+        });
+
+        els.wheelSlices.appendChild(sliceFrag);
+        // Bring winning outline above neighbor slice strokes before drawing labels.
+        if (winnerShape) {
+          els.wheelSlices.appendChild(winnerShape);
+        }
+        els.wheelSlices.appendChild(labelFrag);
+
+        els.wheelSvg.setAttribute(
+          'aria-label',
+          'Spinner wheel with ' + count + ' ' + (state.mode === 'colors' ? 'colors' : 'numbers')
+        );
+      }
+
+      function renderColorRows() {
+        clearNode(els.colorList);
+        const canRemove = state.colors.length > MIN_SLICES;
+        const frag = document.createDocumentFragment();
+
+        state.colors.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'color-row';
+
+          const picker = document.createElement('input');
+          picker.type = 'color';
+          picker.value = normalizeHex(item.color);
+          picker.setAttribute('aria-label', 'Color ' + (idx + 1));
+          picker.addEventListener('input', () => {
+            item.color = picker.value.toUpperCase();
+            saveState();
+            refreshSlices({ preservePool: true });
+          });
+
+          const labelInput = document.createElement('input');
+          labelInput.type = 'text';
+          labelInput.value = item.label;
+          labelInput.maxLength = 32;
+          labelInput.placeholder = 'Label (optional)';
+          labelInput.setAttribute('aria-label', 'Label for color ' + (idx + 1));
+          labelInput.addEventListener('input', () => {
+            item.label = labelInput.value;
+            saveState();
+            refreshSlices({ preservePool: true });
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'icon-btn';
+          removeBtn.textContent = '×';
+          removeBtn.title = 'Remove color';
+          removeBtn.setAttribute('aria-label', 'Remove color ' + (item.label || idx + 1));
+          removeBtn.disabled = !canRemove;
+          removeBtn.addEventListener('click', () => {
+            if (state.colors.length <= MIN_SLICES) return;
+            state.colors.splice(idx, 1);
+            pickedIds.delete(item.id);
+            if (lastWinnerId === item.id) lastWinnerId = null;
+            saveState();
+            renderColorRows();
+            refreshSlices({ preservePool: true });
+          });
+
+          row.appendChild(picker);
+          row.appendChild(labelInput);
+          row.appendChild(removeBtn);
+          frag.appendChild(row);
+        });
+
+        els.colorList.appendChild(frag);
+        els.addColorBtn.disabled = state.colors.length >= MAX_SLICES;
+      }
+
+      function renderControls() {
+        const isNumbers = state.mode === 'numbers';
+        els.modeNumbersBtn.classList.toggle('active', isNumbers);
+        els.modeNumbersBtn.setAttribute('aria-selected', String(isNumbers));
+        els.modeColorsBtn.classList.toggle('active', !isNumbers);
+        els.modeColorsBtn.setAttribute('aria-selected', String(!isNumbers));
+        els.panelNumbers.hidden = !isNumbers;
+        els.panelColors.hidden = isNumbers;
+
+        const isRange = state.numberInputMode === 'range';
+        els.numRangeBtn.classList.toggle('active', isRange);
+        els.numRangeBtn.setAttribute('aria-pressed', String(isRange));
+        els.numListBtn.classList.toggle('active', !isRange);
+        els.numListBtn.setAttribute('aria-pressed', String(!isRange));
+        els.numRangeFields.hidden = !isRange;
+        els.numListFields.hidden = isRange;
+
+        els.rangeFrom.value = String(state.rangeFrom);
+        els.rangeTo.value = String(state.rangeTo);
+        els.customNumbers.value = state.customNumbersText;
+        els.showColorLabels.checked = state.showColorLabels;
+        els.noRepeatToggle.checked = state.noRepeat;
+
+        document.querySelectorAll('.preset-num').forEach((btn) => {
+          const max = Number(btn.dataset.max);
+          const active = isRange && state.rangeFrom === 1 && state.rangeTo === max;
+          btn.classList.toggle('active', active);
+        });
+
+        document.querySelectorAll('.palette-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.palette === state.palette);
+        });
+
+        document.querySelectorAll('.speed-btn').forEach((btn) => {
+          const active = btn.dataset.speed === state.speed;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        renderColorRows();
+      }
+
+      function getRemainingSlices() {
+        if (!state.noRepeat) return currentSlices;
+        return currentSlices.filter((s) => !pickedIds.has(s.id));
+      }
+
+      function updateStatusUI() {
+        const count = currentSlices.length;
+        els.sliceCount.textContent = count + (count === 1 ? ' option' : ' options');
+
+        if (!state.noRepeat) {
+          els.poolStatus.hidden = true;
+          els.spinBtn.textContent = 'Spin';
+          els.spinBtn.classList.remove('is-reset');
+          els.spinBtn.setAttribute('aria-label', 'Spin the wheel');
+          return;
+        }
+
+        const remaining = getRemainingSlices().length;
+        els.poolStatus.hidden = false;
+        if (remaining === 0 && count > 0) {
+          els.poolText.textContent = 'All ' + count + ' picked — ready to reset';
+          els.spinBtn.textContent = 'Reset';
+          els.spinBtn.classList.add('is-reset');
+          els.spinBtn.setAttribute('aria-label', 'Reset pool and spin again');
+        } else {
+          els.poolText.textContent = remaining + ' of ' + count + ' remaining';
+          els.spinBtn.textContent = 'Spin';
+          els.spinBtn.classList.remove('is-reset');
+          els.spinBtn.setAttribute('aria-label', 'Spin the wheel');
+        }
+      }
+
+      function renderResult(slice, message) {
+        els.resultPill.classList.remove('pop');
+        if (!slice) {
+          els.resultPill.classList.add('placeholder');
+          els.resultSwatch.hidden = true;
+          els.resultText.textContent = message || 'Click the wheel to spin';
+          return;
+        }
+
+        els.resultPill.classList.remove('placeholder');
+        els.resultSwatch.hidden = false;
+        els.resultSwatch.style.backgroundColor = slice.color;
+        els.resultText.textContent = slice.showSwatch && slice.label !== slice.color
+          ? slice.label + ' (' + slice.color + ')'
+          : slice.label;
+
+        // Retrigger subtle pop animation on each landing.
+        void els.resultPill.offsetWidth;
+        els.resultPill.classList.add('pop');
+      }
+
+      function renderHistory() {
+        if (history.length === 0) {
+          els.historyWrap.hidden = true;
+          clearNode(els.historyList);
+          return;
+        }
+        els.historyWrap.hidden = false;
+        clearNode(els.historyList);
+        const frag = document.createDocumentFragment();
+        history.forEach((entry, idx) => {
+          const li = document.createElement('li');
+          li.className = 'history-chip' + (idx === 0 ? ' latest' : '');
+          const dot = document.createElement('span');
+          dot.className = 'history-dot';
+          dot.style.backgroundColor = entry.color;
+          const text = document.createElement('span');
+          text.textContent = entry.label;
+          li.appendChild(dot);
+          li.appendChild(text);
+          frag.appendChild(li);
+        });
+        els.historyList.appendChild(frag);
+      }
+
+      function refreshSlices(options) {
+        const opts = options || {};
+        const next = buildSlicesFromState();
+        if (!next) return;
+
+        if (isSpinning) {
+          cancelActiveSpin();
+        }
+
+        currentSlices = next;
+        const validIds = new Set(currentSlices.map((s) => s.id));
+        if (!opts.preservePool) {
+          pickedIds.clear();
+          lastWinnerId = null;
+        } else {
+          pickedIds.forEach((id) => {
+            if (!validIds.has(id)) pickedIds.delete(id);
+          });
+          if (lastWinnerId && !validIds.has(lastWinnerId)) {
+            lastWinnerId = null;
+          }
+        }
+        renderWheel();
+        updateStatusUI();
+      }
+
+      function resetPool() {
+        pickedIds.clear();
+        lastWinnerId = null;
+        renderWheel();
+        updateStatusUI();
+        renderResult(null, 'Pool reset — click to spin');
+      }
+
+      // --- Spinning ---
+      function cancelActiveSpin() {
+        if (spinTimeoutId !== null) {
+          window.clearTimeout(spinTimeoutId);
+          spinTimeoutId = null;
+        }
+        if (activeSpinEndHandler) {
+          els.wheelRotator.removeEventListener('transitionend', activeSpinEndHandler);
+          activeSpinEndHandler = null;
+        }
+        isSpinning = false;
+        els.spinBtn.disabled = false;
+        els.wheelRotator.setAttribute('aria-disabled', 'false');
+        els.wheelRotator.style.transition = 'none';
+      }
+
+      function finishSpin(winner) {
+        cancelActiveSpin();
+        if (!currentSlices.some((s) => s.id === winner.id)) {
+          updateStatusUI();
+          return;
+        }
+
+        lastWinnerId = winner.id;
+        if (state.noRepeat) {
+          pickedIds.add(winner.id);
+        }
+
+        history.unshift({ label: winner.label, color: winner.color });
+        if (history.length > MAX_HISTORY) {
+          history.length = MAX_HISTORY;
+        }
+
+        renderWheel();
+        renderResult(winner);
+        renderHistory();
+        updateStatusUI();
+      }
+
+      function spin() {
+        if (isSpinning || currentSlices.length === 0) return;
+
+        // Clear the highlight on the previous winner before rotating to the next pick.
+        if (lastWinnerId !== null) {
+          lastWinnerId = null;
+          renderWheel();
+        }
+
+        let candidates = getRemainingSlices();
+        if (state.noRepeat && candidates.length === 0) {
+          pickedIds.clear();
+          candidates = currentSlices;
+          renderWheel();
+        }
+
+        const pickedCandidate = candidates[randomInt(candidates.length)];
+        const winnerIndex = currentSlices.findIndex((s) => s.id === pickedCandidate.id);
+        if (winnerIndex === -1) return;
+
+        const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+        const speedCfg = SPEED_CONFIG[state.speed] || SPEED_CONFIG.normal;
+        const durationMs = prefersReduced ? 0 : speedCfg.ms;
+        const turns = prefersReduced ? 0 : speedCfg.turns;
+
+        currentAngle = computeLandingAngle(
+          currentAngle,
+          winnerIndex,
+          currentSlices.length,
+          turns
+        );
+
+        isSpinning = true;
+        els.spinBtn.disabled = true;
+        els.wheelRotator.setAttribute('aria-disabled', 'true');
+        updateStatusUI();
+
+        if (durationMs === 0) {
+          els.wheelRotator.style.transition = 'none';
+          els.wheelRotator.style.transform = 'rotate(' + currentAngle.toFixed(3) + 'deg)';
+          finishSpin(pickedCandidate);
+          return;
+        }
+
+        const onEnd = (event) => {
+          if (event && event.propertyName !== 'transform') return;
+          finishSpin(pickedCandidate);
+        };
+
+        activeSpinEndHandler = onEnd;
+        els.wheelRotator.addEventListener('transitionend', onEnd);
+        els.wheelRotator.style.transition =
+          'transform ' + durationMs + 'ms cubic-bezier(0.15, 0.85, 0.25, 1)';
+        els.wheelRotator.style.transform = 'rotate(' + currentAngle.toFixed(3) + 'deg)';
+
+        // Fallback so the UI cannot stay locked if transitionend is skipped.
+        spinTimeoutId = window.setTimeout(() => {
+          finishSpin(pickedCandidate);
+        }, durationMs + 90);
+      }
+
+      // --- Event Wiring ---
+      els.spinBtn.addEventListener('click', spin);
+      els.wheelRotator.addEventListener('click', spin);
+
+      document.addEventListener('keydown', (event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        const tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'button' || tag === 'select') return;
+        if (event.code === 'Space' || event.code === 'Enter') {
+          event.preventDefault();
+          spin();
+        }
+      });
+
+      els.modeNumbersBtn.addEventListener('click', () => {
+        if (state.mode === 'numbers') return;
+        state.mode = 'numbers';
+        saveState();
+        renderControls();
+        refreshSlices({ preservePool: false });
+        renderResult(null);
+      });
+
+      els.modeColorsBtn.addEventListener('click', () => {
+        if (state.mode === 'colors') return;
+        state.mode = 'colors';
+        saveState();
+        renderControls();
+        refreshSlices({ preservePool: false });
+        renderResult(null);
+      });
+
+      els.numRangeBtn.addEventListener('click', () => {
+        state.numberInputMode = 'range';
+        saveState();
+        renderControls();
+        refreshSlices({ preservePool: false });
+      });
+
+      els.numListBtn.addEventListener('click', () => {
+        state.numberInputMode = 'list';
+        saveState();
+        renderControls();
+        refreshSlices({ preservePool: false });
+      });
+
+      function onRangeChange() {
+        const parsed = parseRangeNumbers(els.rangeFrom.value, els.rangeTo.value);
+        if (parsed.error) {
+          setError(els.numbersError, parsed.error);
+          return;
+        }
+        state.rangeFrom = parsed.from;
+        state.rangeTo = parsed.to;
+        saveState();
+        document.querySelectorAll('.preset-num').forEach((btn) => {
+          const max = Number(btn.dataset.max);
+          btn.classList.toggle('active', state.rangeFrom === 1 && state.rangeTo === max);
+        });
+        refreshSlices({ preservePool: false });
+      }
+
+      els.rangeFrom.addEventListener('input', onRangeChange);
+      els.rangeTo.addEventListener('input', onRangeChange);
+
+      els.customNumbers.addEventListener('input', () => {
+        state.customNumbersText = els.customNumbers.value;
+        saveState();
+        refreshSlices({ preservePool: false });
+      });
+
+      document.querySelectorAll('.preset-num').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const max = Number(btn.dataset.max);
+          state.numberInputMode = 'range';
+          state.rangeFrom = 1;
+          state.rangeTo = max;
+          saveState();
+          renderControls();
+          refreshSlices({ preservePool: false });
+        });
+      });
+
+      document.querySelectorAll('.palette-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.palette = btn.dataset.palette;
+          state.paletteOffset = 0;
+          saveState();
+          document.querySelectorAll('.palette-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          refreshSlices({ preservePool: true });
+        });
+      });
+
+      els.shuffleColorsBtn.addEventListener('click', () => {
+        const palette = PALETTES[state.palette] || PALETTES.vibrant;
+        state.paletteOffset = (state.paletteOffset + 1 + randomInt(Math.max(1, palette.length - 1))) % palette.length;
+        saveState();
+        refreshSlices({ preservePool: true });
+      });
+
+      els.addColorBtn.addEventListener('click', () => {
+        if (state.colors.length >= MAX_SLICES) return;
+        const palette = PALETTES.vibrant;
+        const color = palette[state.colors.length % palette.length];
+        nextColorUid += 1;
+        state.colors.push({
+          id: 'c-' + Date.now() + '-' + nextColorUid,
+          color,
+          label: ''
+        });
+        saveState();
+        renderColorRows();
+        refreshSlices({ preservePool: true });
+        const inputs = els.colorList.querySelectorAll('input[type="text"]');
+        if (inputs.length > 0) inputs[inputs.length - 1].focus();
+      });
+
+      document.querySelectorAll('.color-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = COLOR_PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          nextColorUid += 10;
+          state.colors = preset.map((item, idx) => ({
+            id: 'c-' + Date.now() + '-' + (nextColorUid + idx),
+            color: item.color,
+            label: item.label
+          }));
+          saveState();
+          renderColorRows();
+          refreshSlices({ preservePool: false });
+          renderResult(null);
+        });
+      });
+
+      els.showColorLabels.addEventListener('change', () => {
+        state.showColorLabels = els.showColorLabels.checked;
+        saveState();
+        refreshSlices({ preservePool: true });
+      });
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const speed = btn.dataset.speed;
+          if (!SPEED_CONFIG[speed]) return;
+          state.speed = speed;
+          saveState();
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+        });
+      });
+
+      els.noRepeatToggle.addEventListener('change', () => {
+        state.noRepeat = els.noRepeatToggle.checked;
+        if (!state.noRepeat) {
+          pickedIds.clear();
+        }
+        saveState();
+        renderWheel();
+        updateStatusUI();
+      });
+
+      els.resetPoolBtn.addEventListener('click', resetPool);
+
+      els.clearHistoryBtn.addEventListener('click', () => {
+        history = [];
+        renderHistory();
+      });
+
+      els.resetAllBtn.addEventListener('click', () => {
+        cancelActiveSpin();
+        state = createDefaultState();
+        pickedIds.clear();
+        lastWinnerId = null;
+        history = [];
+        currentAngle = 0;
+        els.wheelRotator.style.transition = 'none';
+        els.wheelRotator.style.transform = 'rotate(0deg)';
+        saveState();
+        renderControls();
+        refreshSlices({ preservePool: false });
+        renderResult(null);
+        renderHistory();
+      });
+
+      // Initialize
+      renderControls();
+      refreshSlices({ preservePool: false });
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
